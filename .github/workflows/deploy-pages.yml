@@ -27,12 +27,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Zainstaluj zależności
-        run: npm ci || npm install
+        run: npm install --legacy-peer-deps
 
-      - name: Zbuduj stronę i grę
+      - name: Zbuduj stronę internetową
         run: npm run build
 
       - name: Prześlij artefakt GitHub Pages

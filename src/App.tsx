@@ -391,13 +391,7 @@ export default function App() {
         className="block w-full h-full cursor-crosshair"
       />
 
-      {showWebsite && (
-        <LandingPage
-          hasSave={saveExists}
-          onPlayNew={handleNewGame}
-          onContinue={handleContinue}
-        />
-      )}
+      {showWebsite && <LandingPage />}
 
       {!showWebsite && state.screen === 'TITLE' && (
         <TitleScreen

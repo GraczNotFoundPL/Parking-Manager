@@ -21,7 +21,7 @@ Projekt jest gotowy do kompilacji jako samodzielna aplikacja desktopowa Windows 
 
 ### Polecenia
 ```powershell
-npm install
+npm install --legacy-peer-deps
 npm run tauri:dev     # uruchomienie w trybie deweloperskim
 npm run tauri:build   # budowanie produkcyjne .exe + NSIS + MSI
 ```

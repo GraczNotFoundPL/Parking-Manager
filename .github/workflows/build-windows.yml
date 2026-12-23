@@ -23,7 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Skonfiguruj Rust (x86_64-pc-windows-msvc)
         uses: dtolnay/rust-toolchain@stable
@@ -36,14 +35,12 @@ jobs:
           workspaces: "./src-tauri -> target"
 
       - name: Zainstaluj zależności npm
-        run: npm ci || npm install
+        shell: pwsh
+        run: npm install --legacy-peer-deps
 
       - name: Zbuduj aplikację Tauri (.exe + NSIS + MSI)
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          args: --target x86_64-pc-windows-msvc
+        shell: pwsh
+        run: npm run tauri:build -- --target x86_64-pc-windows-msvc
 
       - name: Zbierz artefakty instalatorów i pliku .exe
         shell: pwsh

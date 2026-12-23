@@ -3,9 +3,7 @@ import {
   Check,
   Copy,
   Download,
-  ExternalLink,
   Moon,
-  Play,
   Sun,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -21,12 +19,6 @@ import {
 import { createInitialCamera, renderGame, updateCamera } from '../game/renderer';
 import { createInitialGameState, stepSimulation } from '../game/simulation';
 import { GameState, NeonStyle, Season } from '../game/types';
-
-interface LandingPageProps {
-  hasSave: boolean;
-  onPlayNew: () => void;
-  onContinue: () => void;
-}
 
 const PREVIEW_IDLE_INPUT = {
   w: false,
@@ -292,7 +284,7 @@ function LevelBlueprintSvg({ level }: { level: number }) {
   );
 }
 
-export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps) {
+export function LandingPage() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const demoStateRef = useRef<GameState>(createShowcaseState());
   const demoCamRef = useRef(createInitialCamera());
@@ -373,7 +365,7 @@ export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps
   const neonColor = NEON_PRESETS[signNeon].color;
 
   const handleCopyBuildCmd = async () => {
-    const cmd = 'npm install && npm run tauri:build';
+    const cmd = 'npm install --legacy-peer-deps && npm run tauri:build';
     try {
       await navigator.clipboard.writeText(cmd);
       setCopiedCmd(true);
@@ -410,13 +402,13 @@ export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps
             </a>
           </nav>
 
-          <button
-            onClick={hasSave ? onContinue : onPlayNew}
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
+          <a
+            href="#pobierz"
+            className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0"
           >
-            <Play className="h-3.5 w-3.5 fill-current" />
-            {hasSave ? 'Kontynuuj grę' : 'Uruchom grę'}
-          </button>
+            <Download className="h-3.5 w-3.5" />
+            Pobierz (.exe)
+          </a>
         </div>
       </header>
 
@@ -443,19 +435,19 @@ export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
-                <button
-                  onClick={hasSave ? onContinue : onPlayNew}
-                  className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {hasSave ? 'Kontynuuj zapisaną grę' : 'Uruchom grę teraz'}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
                 <a
                   href="#pobierz"
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:bg-white/5 whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap shrink-0"
                 >
                   <Download className="h-4 w-4" />
-                  Pobierz na Windows
+                  Pobierz na Windows (.exe)
+                </a>
+                <a
+                  href="#funkcje"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/15 px-5 py-3 text-sm font-medium text-slate-200 transition-colors hover:bg-white/5 whitespace-nowrap shrink-0"
+                >
+                  Zobacz funkcje
+                  <ArrowRight className="h-4 w-4" />
                 </a>
               </div>
             </div>
@@ -496,7 +488,7 @@ export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps
                 </div>
               </div>
               <p className="mt-2.5 text-xs text-slate-400">
-                Podgląd na żywo generowany wprost przez silnik gry — bez renderów i grafik AI.
+                Podgląd z silnika 2.5D aplikacji desktopowej — bez renderów i grafik AI. Gra instalowana lokalnie na Windowsie.
               </p>
             </div>
           </div>
@@ -875,24 +867,24 @@ export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps
           </div>
         </section>
 
-        {/* Download & GitHub Build Section */}
+        {/* Download & Desktop Installation Section */}
         <section id="pobierz" className="border-t border-white/10 py-16">
           <div className="rounded-xl border border-white/12 bg-[#131a24] p-8 md:p-10">
-            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
               <div className="lg:col-span-7">
                 <h2 className="font-display text-4xl font-bold tracking-tight text-white">
-                  Pobierz na Windows (.exe) lub uruchom z repozytorium
+                  Pobierz aplikację na Windows (.exe)
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-slate-300 max-w-[60ch]">
-                  Projekt zawiera gotową konfigurację <strong>Tauri v2</strong> oraz workflow GitHub Actions
-                  (<code className="font-mono-num text-amber-300">.github/workflows/build-windows.yml</code>),
-                  który po wypchnięciu kodu na GitHub automatycznie buduje plik <code className="font-mono-num text-white">.exe</code>
-                  oraz instalatory <strong>NSIS</strong> i <strong>MSI</strong>.
+                  Parking Manager to samodzielna gra desktopowa na komputer (nie jest grą przeglądarkową),
+                  działająca w pełni offline z automatycznym zapisem i eksportem do pliku <code className="font-mono-num text-white">.json</code>.
+                  Paczki budowane są automatycznie przez <strong>Tauri v2</strong> w GitHub Actions
+                  (<code className="font-mono-num text-amber-300">.github/workflows/build-windows.yml</code>).
                 </p>
 
                 <div className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#0b1016] px-4 py-3">
                   <code className="font-mono-num text-xs text-slate-200 truncate">
-                    npm install &amp;&amp; npm run tauri:build
+                    npm install --legacy-peer-deps &amp;&amp; npm run tauri:build
                   </code>
                   <button
                     onClick={handleCopyBuildCmd}
@@ -904,23 +896,24 @@ export function LandingPage({ hasSave, onPlayNew, onContinue }: LandingPageProps
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 lg:col-span-5">
-                <button
-                  onClick={hasSave ? onContinue : onPlayNew}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap cursor-pointer"
-                >
-                  <Play className="h-4 w-4 fill-current" />
-                  {hasSave ? 'Kontynuuj grę teraz' : 'Uruchom wersję do testów'}
-                </button>
-                <a
-                  href="#start"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-5 py-2.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/5 whitespace-nowrap"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Wróć do podglądu na żywo
-                </a>
-                <p className="pt-1 text-center text-xs text-slate-400">
-                  Windows 10/11 (64-bit) · Min. okno 1024×680 · Zapis lokalny i eksport .json
+              <div className="lg:col-span-5 rounded-lg border border-white/10 bg-[#0b1016] p-5">
+                <h3 className="text-sm font-semibold text-white">Jak zainstalować na komputerze</h3>
+                <ol className="mt-3.5 space-y-2.5 text-xs leading-relaxed text-slate-300">
+                  <li>
+                    <span className="font-mono-num text-amber-400 mr-2">01.</span>
+                    Pobierz artefakt <span className="font-mono-num text-white">Parking-Manager-Windows-x64</span> z zakładki Actions lub Releases na GitHubie.
+                  </li>
+                  <li>
+                    <span className="font-mono-num text-amber-400 mr-2">02.</span>
+                    Uruchom plik <span className="font-mono-num text-white">parking-manager.exe</span> albo instalator <strong>NSIS</strong> (<span className="font-mono-num">.exe</span>) lub <strong>MSI</strong>.
+                  </li>
+                  <li>
+                    <span className="font-mono-num text-amber-400 mr-2">03.</span>
+                    Graj bez połączenia z internetem na Windows 10/11 (64-bit).
+                  </li>
+                </ol>
+                <p className="mt-4 border-t border-white/10 pt-3 text-xs text-slate-400">
+                  Okno 1440×900 (min. 1024×680) · WebView2 Runtime · Tauri v2
                 </p>
               </div>
             </div>
