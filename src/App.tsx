@@ -4,6 +4,7 @@ import { Hud } from './components/Hud';
 import { LandingPage } from './components/LandingPage';
 import { PanelId, Panels } from './components/Panels';
 import { TitleScreen } from './components/TitleScreen';
+import { TutorialOverlay } from './components/TutorialOverlay';
 import { sound } from './game/audio';
 import { CameraState, createInitialCamera, renderGame, screenToWorld, updateCamera } from './game/renderer';
 import { exportSaveToFile, hasSavedGame, loadSavedPayload, parseImportedSave, saveGame } from './game/save';
@@ -73,6 +74,10 @@ export default function App() {
     if (typeof window !== 'undefined' && window.location.hash === '#gra') return false;
     return true;
   });
+  const [tutorialOpen, setTutorialOpen] = useState<boolean>(false);
+  const [tutorialStep, setTutorialStep] = useState<number>(0);
+
+  const TUTORIAL_DONE_KEY = 'parking_manager_tutorial_done';
 
   const forceUiSync = useCallback(() => setTick((t) => (t + 1) & 0xffff), []);
 
@@ -267,6 +272,16 @@ export default function App() {
     setSaveExists(true);
     setActivePanel('none');
     setShowWebsite(false);
+    try {
+      const done = window.localStorage.getItem(TUTORIAL_DONE_KEY) === '1';
+      if (!done) {
+        setTutorialStep(0);
+        setTutorialOpen(true);
+      }
+    } catch {
+      setTutorialStep(0);
+      setTutorialOpen(true);
+    }
     forceUiSync();
   };
 
@@ -472,7 +487,32 @@ export default function App() {
                 document.exitFullscreen?.().catch(() => {});
               }
             }}
+            onToggleTutorial={() => {
+              setTutorialOpen((open) => {
+                if (!open) setTutorialStep(0);
+                return !open;
+              });
+            }}
           />
+
+          {tutorialOpen && (
+            <TutorialOverlay
+              stepIndex={tutorialStep}
+              onChangeStep={setTutorialStep}
+              onClose={() => {
+                setTutorialOpen(false);
+                try {
+                  window.localStorage.setItem(TUTORIAL_DONE_KEY, '1');
+                } catch {
+                  // ignore storage errors
+                }
+              }}
+              onTriggerAction={(mode, panel) => {
+                if (mode) handleSetMode(mode);
+                if (panel) setActivePanel(panel);
+              }}
+            />
+          )}
 
           {state.mapOpen && (
             <CityMapModal

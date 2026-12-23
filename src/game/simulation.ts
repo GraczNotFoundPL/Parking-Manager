@@ -397,7 +397,7 @@ function seedInitialParkedCars(state: GameState, count: number) {
       accentColor: col.accent,
       x: pos.x,
       y: pos.y,
-      angle: Math.PI / 2,
+      angle: getParkingAngleForSpot(state, sp),
       speed: 0,
       width: body === 'suv' ? 30 : 27,
       length: body === 'suv' ? 54 : 48,
@@ -700,6 +700,19 @@ export function findLotPath(
   return pts;
 }
 
+function getParkingAngleForSpot(state: GameState, spot: { x: number; y: number }): number {
+  const isRoad = (x: number, y: number) => {
+    const t = state.grid[y]?.[x];
+    return !!t && isDriveableKind(t.kind);
+  };
+  // Align perpendicular to the adjacent access road so the car faces straight into the stall
+  if (isRoad(spot.x, spot.y - 1)) return Math.PI / 2; // entered from road above -> facing down
+  if (isRoad(spot.x, spot.y + 1)) return -Math.PI / 2; // entered from road below -> facing up
+  if (isRoad(spot.x - 1, spot.y)) return 0; // entered from left -> facing right
+  if (isRoad(spot.x + 1, spot.y)) return Math.PI; // entered from right -> facing left
+  return Math.PI / 2;
+}
+
 function findEntryTile(state: GameState): { x: number; y: number } {
   for (let y = 0; y < state.gridRows; y++) {
     for (let x = 0; x < state.gridCols; x++) {
@@ -709,13 +722,25 @@ function findEntryTile(state: GameState): { x: number; y: number } {
   return { x: 2, y: 0 };
 }
 
-function findExitTile(state: GameState): { x: number; y: number } {
+function findExitTile(state: GameState, from?: { x: number; y: number }): { x: number; y: number } {
+  const exits: { x: number; y: number }[] = [];
   for (let y = 0; y < state.gridRows; y++) {
     for (let x = 0; x < state.gridCols; x++) {
-      if (state.grid[y][x].kind === 'exit') return { x, y };
+      if (state.grid[y][x].kind === 'exit') exits.push({ x, y });
     }
   }
-  return { x: 8, y: 0 };
+  if (exits.length === 0) return { x: 8, y: 0 };
+  if (!from || exits.length === 1) return exits[0];
+  let best = exits[0];
+  let bestDist = Infinity;
+  for (const ex of exits) {
+    const d = Math.hypot(ex.x - from.x, ex.y - from.y);
+    if (d < bestDist) {
+      bestDist = d;
+      best = ex;
+    }
+  }
+  return best;
 }
 
 export function getTrafficLightForIntersection(state: GameState, ix: number, iy: number): TrafficLight | undefined {
@@ -869,6 +894,14 @@ export function spawnWreckEvent(state: GameState) {
   sound.playAlert();
 }
 
+function getMaxTowAlerts(state: GameState): number {
+  return state.level <= 1 ? 1 : 2;
+}
+
+function countActiveTowAlerts(state: GameState): number {
+  return state.alerts.filter((a) => a.actionType === 'tow').length;
+}
+
 function pushAlert(state: GameState, alert: Omit<AlertItem, 'id'>) {
   if (alert.carId && state.alerts.some((a) => a.carId === alert.carId)) return;
   if (alert.tile && state.alerts.some((a) => a.tile && a.tile.x === alert.tile!.x && a.tile.y === alert.tile!.y)) {
@@ -932,9 +965,10 @@ function trySpawnIncomingCar(state: GameState) {
   if (hasDisabledSpots && Math.random() < 0.14) isDisabled = true;
   if (hasFamilySpots && !isDisabled && Math.random() < 0.16) isFamily = true;
 
-  // Chance a reckless driver parks on a special spot illegally!
-  let targetSpot = freeSpots[Math.floor(Math.random() * freeSpots.length)];
-  const wantsIllegal = Math.random() < 0.18;
+  // Lower illegal-park rate and respect active tow alert cap so tows stay manageable
+  const canAddViolation = countActiveTowAlerts(state) < getMaxTowAlerts(state);
+  const wantsIllegal = canAddViolation && Math.random() < 0.06;
+  let targetSpot: GridTile | null = null;
 
   if (!wantsIllegal) {
     const matching = freeSpots.filter((s) => {
@@ -950,13 +984,16 @@ function trySpawnIncomingCar(state: GameState) {
       const reg = freeSpots.filter((s) => s.kind === 'spot_regular');
       if (reg.length > 0) targetSpot = reg[Math.floor(Math.random() * reg.length)];
     }
+    // Skip spawning instead of accidentally forcing a law-abiding driver onto a special bay
+    if (!targetSpot) return;
   } else {
     const special = freeSpots.filter(
       (s) => s.kind === 'spot_disabled' || s.kind === 'spot_family' || s.kind === 'spot_ev'
     );
-    if (special.length > 0) {
-      targetSpot = special[Math.floor(Math.random() * special.length)];
-    }
+    targetSpot =
+      special.length > 0
+        ? special[Math.floor(Math.random() * special.length)]
+        : freeSpots[Math.floor(Math.random() * freeSpots.length)];
   }
 
   const col = isVip
@@ -966,10 +1003,13 @@ function trySpawnIncomingCar(state: GameState) {
       : CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
 
   const isSubscriber = state.pricing.subscriptionActive && Math.random() < 0.2;
-  const startX = CITY_MAP.lotEntryWorld.x - 180;
-  const startY = H_ROADS[0] + 30;
   const entryCenter = tileToWorldCenter(entryTile.x, entryTile.y);
-  const path = findLotPath(state, entryTile, { x: targetSpot.x, y: targetSpot.y });
+  // Skip spawning if the chosen spot is disconnected from the entry road
+  const testPath = findLotPath(state, entryTile, { x: targetSpot.x, y: targetSpot.y });
+  if (testPath.length < 2) return;
+
+  const startX = entryCenter.x - 180;
+  const startY = H_ROADS[0] + 30;
 
   const car: Car = {
     id: nextId('car'),
@@ -984,10 +1024,10 @@ function trySpawnIncomingCar(state: GameState) {
     length: body === 'van' ? 58 : body === 'suv' ? 54 : 48,
     state: 'approaching',
     targetSpot: { x: targetSpot.x, y: targetSpot.y },
+    // Approach strictly stops outside the entry gate; lot path runs ONCE after waiting_entry
     path: [
-      { x: CITY_MAP.lotEntryWorld.x, y: H_ROADS[0] + 30 },
+      { x: entryCenter.x, y: H_ROADS[0] + 30 },
       { x: entryCenter.x, y: entryCenter.y - 44 },
-      ...path,
     ],
     isEv,
     isDisabledPermitted: isDisabled,
@@ -1363,8 +1403,11 @@ function updateEvents(state: GameState, dt: number) {
       sound.playAlert();
       showToast(state, 'Awaria urządzenia na placu! Kliknij alert, aby naprawić.', 'err');
     }
-  } else if (roll < 0.92) {
-    spawnWreckEvent(state);
+  } else if (roll < 0.88) {
+    const hasStreetWreck = state.cars.some((c) => c.state === 'wreck_street');
+    if (!hasStreetWreck && countActiveTowAlerts(state) < getMaxTowAlerts(state)) {
+      spawnWreckEvent(state);
+    }
   }
 }
 
@@ -1541,23 +1584,51 @@ function updateCars(state: GameState, dt: number) {
       else car.turnSignal = 'none';
 
       if (car.path.length > 0) {
+        // Hold approaching cars politely behind anyone already waiting at the entry gate
+        if (car.state === 'approaching') {
+          const blockedByQueue = state.cars.some(
+            (other) =>
+              other.id !== car.id &&
+              (other.state === 'waiting_entry' || other.state === 'approaching') &&
+              other.x > car.x &&
+              Math.hypot(other.x - car.x, other.y - car.y) < 62
+          );
+          if (blockedByQueue) {
+            car.braking = true;
+            continue;
+          }
+        }
+        car.braking = false;
+
         const next = car.path[0];
         const dx = next.x - car.x;
         const dy = next.y - car.y;
         const dist = Math.hypot(dx, dy);
-        if (dist < 14) {
+        if (dist <= 6) {
+          // Snap cleanly onto waypoint center so cars track lanes straight and park dead-center
+          car.x = next.x;
+          car.y = next.y;
           car.path.shift();
           if (car.path.length === 0) {
             if (car.state === 'approaching') {
               car.state = 'waiting_entry';
+              car.angle = Math.PI / 2;
               car.waitTimer = Math.max(0.4, serviceSpeed * 0.65);
             } else if (car.state === 'driving_to_spot') {
               car.state = 'parked';
-              car.angle = Math.PI / 2;
+              if (car.targetSpot) {
+                const center = tileToWorldCenter(car.targetSpot.x, car.targetSpot.y);
+                car.x = center.x;
+                car.y = center.y;
+                car.angle = getParkingAngleForSpot(state, car.targetSpot);
+              } else {
+                car.angle = Math.PI / 2;
+              }
               car.turnSignal = 'none';
               checkSpotViolation(state, car);
             } else if (car.state === 'driving_to_exit') {
               car.state = 'waiting_exit';
+              car.angle = -Math.PI / 2;
               car.waitTimer = serviceSpeed;
             } else if (car.state === 'leaving_city') {
               state.cars.splice(i, 1);
@@ -1566,10 +1637,12 @@ function updateCars(state: GameState, dt: number) {
           }
         } else {
           const desiredAngle = Math.atan2(dy, dx);
-          car.angle += angleDiff(car.angle, desiredAngle) * Math.min(1, dt * 7);
+          const turnSpeed = car.state === 'driving_to_spot' || car.state === 'driving_to_exit' ? 11 : 8;
+          car.angle += angleDiff(car.angle, desiredAngle) * Math.min(1, dt * turnSpeed);
           const spd = car.state === 'leaving_city' ? 145 : 92;
-          car.x += Math.cos(desiredAngle) * Math.min(dist, spd * dt);
-          car.y += Math.sin(desiredAngle) * Math.min(dist, spd * dt);
+          const step = Math.min(dist, spd * dt);
+          car.x += (dx / dist) * step;
+          car.y += (dy / dist) * step;
           // Leave subtle dirt tracks on gravel lot
           if (state.surface === 'dirt' && car.state !== 'leaving_city' && Math.random() < dt * 8) {
             state.dirtTracks.push({ x: car.x, y: car.y, angle: car.angle, alpha: 0.42 });
@@ -1580,9 +1653,10 @@ function updateCars(state: GameState, dt: number) {
     } else if (car.state === 'waiting_entry') {
       car.waitTimer -= dt;
       if (car.waitTimer <= 0 && car.targetSpot) {
-        sound.playBarrier();
         const entryTile = findEntryTile(state);
-        car.path = findLotPath(state, entryTile, car.targetSpot);
+        const lotPath = findLotPath(state, entryTile, car.targetSpot);
+        sound.playBarrier();
+        car.path = lotPath;
         car.state = 'driving_to_spot';
       }
     } else if (car.state === 'parked') {
@@ -1612,7 +1686,8 @@ function updateCars(state: GameState, dt: number) {
       }
 
       if (car.violation === null && car.parkedTime >= car.paidTime) {
-        if (Math.random() < 0.72) {
+        const canOverstay = countActiveTowAlerts(state) < getMaxTowAlerts(state);
+        if (!canOverstay || Math.random() < 0.9) {
           startCarLeaving(state, car);
         } else {
           car.violation = 'overstay';
@@ -1662,7 +1737,7 @@ function updateCars(state: GameState, dt: number) {
         car.state = 'leaving_city';
         car.turnSignal = 'right';
         car.path = [
-          { x: CITY_MAP.lotExitWorld.x, y: H_ROADS[0] + 30 },
+          { x: car.x, y: H_ROADS[0] + 30 },
           { x: WORLD_WIDTH + 120, y: H_ROADS[0] + 30 },
         ];
       }
@@ -1689,7 +1764,7 @@ function checkSpotViolation(state: GameState, car: Car) {
     fine = state.pricing.fineEvNoCharge;
   }
 
-  if (v) {
+  if (v && countActiveTowAlerts(state) < getMaxTowAlerts(state)) {
     car.violation = v;
     car.violationMaxTime = state.upgrades.hasGuard ? 115 : 80;
     car.violationTimer = car.violationMaxTime;
@@ -1709,8 +1784,8 @@ function checkSpotViolation(state: GameState, car: Car) {
 }
 
 function startCarLeaving(state: GameState, car: Car, escaped = false) {
-  const exitTile = findExitTile(state);
   const from = car.targetSpot ?? worldToTile(car.x, car.y);
+  const exitTile = findExitTile(state, from);
   car.path = findLotPath(state, from, exitTile);
   car.state = 'driving_to_exit';
   if (escaped) {

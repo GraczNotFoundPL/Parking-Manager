@@ -4,6 +4,7 @@ import {
   Coins,
   FastForward,
   Hammer,
+  HelpCircle,
   Map,
   Maximize2,
   Pause,
@@ -52,6 +53,7 @@ interface HudProps {
   onToggleMap: () => void;
   onCycleRadio: () => void;
   onToggleFullscreen: () => void;
+  onToggleTutorial: () => void;
 }
 
 export function Hud({
@@ -75,6 +77,7 @@ export function Hud({
   onToggleMap,
   onCycleRadio,
   onToggleFullscreen,
+  onToggleTutorial,
 }: HudProps) {
   const inspectedCar = state.selectedCarId ? state.cars.find((c) => c.id === state.selectedCarId) ?? null : null;
   const spots = countSpots(state);
@@ -197,6 +200,13 @@ export function Hud({
             title="Pełny ekran (F11)"
           >
             <Maximize2 className="w-3.5 h-3.5" />
+          </button>
+          <button
+            onClick={onToggleTutorial}
+            className="p-1.5 rounded-md text-slate-200 hover:bg-white/10 cursor-pointer"
+            title="Samouczek"
+          >
+            <HelpCircle className="w-4 h-4 text-amber-400" />
           </button>
           <button
             onClick={() => onOpenPanel('settings')}
