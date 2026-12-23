@@ -912,6 +912,25 @@ export function LandingPage() {
                     Graj bez połączenia z internetem na Windows 10/11 (64-bit).
                   </li>
                 </ol>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <a
+                    href="https://github.com/GraczNotFoundPL/Parking-Manager/actions"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400 whitespace-nowrap"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Pobierz z Actions
+                  </a>
+                  <a
+                    href="https://github.com/GraczNotFoundPL/Parking-Manager/releases"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3.5 py-2 text-xs font-medium text-slate-200 transition-colors hover:bg-white/5 whitespace-nowrap"
+                  >
+                    Releases
+                  </a>
+                </div>
                 <p className="mt-4 border-t border-white/10 pt-3 text-xs text-slate-400">
                   Okno 1440×900 (min. 1024×680) · WebView2 Runtime · Tauri v2
                 </p>
