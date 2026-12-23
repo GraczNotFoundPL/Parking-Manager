@@ -1,0 +1,6 @@
+{
+  "name": "Parking Manager",
+  "description": "Dwuwymiarowa gra zarządzania parkingiem 2.5D z budową placu, ekonomią i ręcznym holowaniem aut w mieście.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

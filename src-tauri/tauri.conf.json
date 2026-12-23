@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Parking Manager",
+  "version": "1.0.0",
+  "identifier": "pl.parkingmanager.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Parking Manager",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "publisher": "Parking Manager",
+    "shortDescription": "Symulator zarządzania parkingiem 2.5D z ręcznym holowaniem",
+    "longDescription": "Parking Manager to desktopowa gra 2.5D z widokiem z góry. Projektuj i rozwijaj plac parkingowy, zarządzaj cenami i ręcznie holuj auta na parking policyjny.",
+    "windows": {
+      "nsis": {
+        "languages": ["Polish", "English"],
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "pl-PL"
+      }
+    }
+  }
+}
